@@ -1,8 +1,10 @@
 """The in-process recall benchmark must follow the engine's rerank contract."""
 
 import asyncio
+import inspect
+from datetime import UTC, datetime
 
-from hindsight_api.engine.search.reranking import RerankResult
+from hindsight_api.engine.search.reranking import CrossEncoderReranker, RerankResult
 from hindsight_api.engine.search.types import MergedCandidate, RetrievalResult
 
 from benchmarks.perf.recall_perf import _RRFReranker
@@ -28,3 +30,30 @@ def test_rrf_benchmark_empty_results_keep_provider() -> None:
     assert isinstance(result, RerankResult)
     assert result.results == []
     assert result.provider_name == "rrf"
+
+
+def test_rrf_benchmark_accepts_the_keywords_recall_passes() -> None:
+    candidates = [
+        MergedCandidate(
+            retrieval=RetrievalResult(id=str(i), text="fact", fact_type="world"),
+            rrf_score=score,
+        )
+        for i, score in enumerate([0.1, 0.3])
+    ]
+    result = asyncio.run(
+        _RRFReranker().rerank(
+            "query",
+            candidates,
+            now=datetime.now(UTC),
+            prune=True,
+            dedup=True,
+            embeddings=None,
+        )
+    )
+    assert [row.id for row in result.results] == ["1", "0"]
+
+
+def test_rrf_benchmark_rerank_signature_matches_the_engine() -> None:
+    engine = inspect.signature(CrossEncoderReranker.rerank).parameters
+    stub = inspect.signature(_RRFReranker.rerank).parameters
+    assert list(stub) == list(engine)

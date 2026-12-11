@@ -1110,7 +1110,17 @@ class _RRFReranker:
     async def ensure_initialized(self) -> None:
         pass
 
-    async def rerank(self, query: str, candidates: list["MergedCandidate"]) -> "RerankResult":
+    async def rerank(
+        self,
+        query: str,
+        candidates: list["MergedCandidate"],
+        now: Any = None,
+        prune: bool = False,
+        dedup: bool = False,
+        embeddings: Any = None,
+    ) -> "RerankResult":
+        # Same keywords as CrossEncoderReranker.rerank, which recall passes; RRF
+        # ordering ignores them, as any non-decision reranker does.
         from hindsight_api.engine.search.reranking import RerankResult
         from hindsight_api.engine.search.types import ScoredResult
 
